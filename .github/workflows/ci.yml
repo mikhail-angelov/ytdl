@@ -1,0 +1,48 @@
+name: Check and package YTDL
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: Check release tag against manifest version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./extension/manifest.json').version")"
+      - name: Package extension
+        working-directory: extension
+        run: zip -r ../ytdl.zip . -x '*.DS_Store'
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ytdl.zip
+          archive: false
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ytdl.zip
+          skip-decompress: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" ytdl.zip --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

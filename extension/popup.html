@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Record a YouTube video</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><img src="icon.png" alt="" width="24" height="24">YTDL</header>
+  <h1 id="title">Open a YouTube video</h1>
+  <form hidden>
+    <label for="quality">Quality</label>
+    <select id="quality"></select>
+    <button>Record in a muted tab</button>
+  </form>
+  <div id="jobs"></div>
+  <button id="folder">Choose a recording folder</button>
+  <template>
+    <section>
+      <strong></strong>
+      <progress max="100"></progress>
+      <div class="detail"></div>
+      <button>Cancel</button>
+    </section>
+  </template>
+  <footer>The file includes audio. The muted tab closes when the recording is saved.</footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

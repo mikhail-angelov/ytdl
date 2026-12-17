@@ -1,0 +1,27 @@
+* { box-sizing: border-box }
+[hidden] { display: none }
+body {
+  margin: 0; padding: 18px; width: 336px;
+  background: #15151b; color: #fafafa;
+  font: 14px/1.45 system-ui, sans-serif;
+}
+header { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 1px }
+h1 { margin: 15px 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere }
+form { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px }
+select, button { font: inherit; border-radius: 9px; padding: 9px; cursor: pointer }
+select { background: #272731; color: inherit; border: 1px solid #474754; min-width: 0 }
+button { grid-column: 1 / -1; width: 100%; color: white; background: #d72d44; border: none; font-weight: 650 }
+button:hover { background: #ee334d }
+button:disabled { opacity: .6; cursor: wait }
+section { margin-top: 14px; padding: 12px; border-radius: 10px; background: #24242e; overflow-wrap: anywhere }
+progress { display: block; width: 100%; margin-top: 7px; accent-color: #fa5269 }
+.detail, footer, label { color: #bdbdc9; font-size: 13px }
+.detail { margin-top: 4px }
+section button { margin-top: 10px; background: #3b3b48 }
+section button:hover { background: #505061 }
+footer { margin-top: 14px; text-align: center }
+body.settings { width: min(440px, 100%); margin: 12vh auto }
+.settings h1 { font-size: 24px }
+.settings p { overflow-wrap: anywhere }
+#allow { margin-bottom: 12px }
+#folder { background: transparent; color: #ff9aab; margin-top: 6px; overflow-wrap: anywhere }

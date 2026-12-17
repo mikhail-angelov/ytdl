@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "YTDL · YouTube Recorder",
+  "version": "3.1.0",
+  "minimum_chrome_version": "148",
+  "message_serialization": "structured_clone",
+  "description": "Record YouTube videos with audio in muted tabs and get a notification when each file is saved.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsHY744iC57b4oYM0kpqEqOYubgW7f9aRbqBemnUrxZbf1oy6NmzuFfg1l1e4cza6rbvKG1TmNGKfXrc9UZUzvl8IW/C3V9OsfCvznqjgLnDX++oHwasunLb0nk7t+6r9psxHnYZ/zU0/Yl2DiPEqi058SCRWrcolRfXE6Vnnlv3HUsI1/KVNrc3ensie/bCHAFiTgVH3a4QtV4whrzTq07I3DWRs5O4tsqbyvnyQ5rcDpTP9rRGUWTzNYs1403fmxPr9Q/2U/bfxXd9AoJhABRI68+TFVpgPX59Z2h3HxU/9zAlbSoYWePHvX4zZYzVpvaxGklJZHOH8+K+g14wQ2QIDAQAB",
+  "permissions": ["scripting", "storage", "notifications"],
+  "options_page": "folder.html",
+  "host_permissions": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
+  "background": {"service_worker": "worker.js", "type": "module"},
+  "icons": {"128": "icon.png"},
+  "action": {
+    "default_title": "Record a YouTube video",
+    "default_icon": "icon.png",
+    "default_popup": "popup.html"
+  }
+}
