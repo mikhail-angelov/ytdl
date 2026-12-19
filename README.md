@@ -1,6 +1,6 @@
 # YTDL for Chrome
 
-YTDL records a YouTube video from the beginning in a separate, muted tab. You can keep browsing while it records. The saved file includes audio.
+YTDL records videos from YouTube, RUTUBE and VK Video from the beginning in a separate, muted tab. You can keep browsing while it records. The saved file includes audio.
 
 **Chrome 148+** · **Real-time recording** · **MP4 or WebM**
 
@@ -20,8 +20,8 @@ No build step is required. After updating the files, click **Reload** on the YTD
 ## Record a video
 
 1. **Choose a folder.** Open YTDL and click **Choose a recording folder**. On the settings page, click **Choose folder**, choose a dedicated folder such as `Downloads/YouTube`, and allow Chrome to write to it.
-2. **Open a YouTube video.** Wait for playback to start and any ads to finish.
-3. **Start recording.** Open YTDL, select a resolution under **Quality**, and click **Record in a muted tab**. YTDL pauses the original video and opens a muted tab. Once recording starts, it takes you back to the original tab if you haven’t already switched away.
+2. **Open a video** on YouTube, RUTUBE (`/video/…`) or VK Video (`vkvideo.ru/video…` or `vk.com/video…`). Wait for playback to start and any ads to finish.
+3. **Start recording.** Open YTDL and click **Record in a muted tab**. You can choose a resolution on YouTube. RUTUBE and VK Video use the player’s automatic quality setting. YTDL pauses the original video and opens a muted tab. Once recording starts, it takes you back to the original tab if you haven’t already switched away.
 4. **Check progress** by opening YTDL from any tab. You can start more recordings while the first one runs. Keep Chrome and the recording tabs open until the files are saved.
 
 When a recording finishes, YTDL saves the file, closes its tab, and sends a Chrome notification. Look in **your chosen folder**. Files written there don’t appear in `chrome://downloads`.
@@ -40,11 +40,12 @@ To cancel, click **Cancel** under the recording or close its muted tab. YTDL dis
 | --- | --- |
 | The quality selector is missing | Check folder access, then reopen YTDL once the video is playing and ads have finished. |
 | Chrome asks for folder access again | Click **Restore access** and allow Chrome to write to the folder again. If permission is temporary, keep the folder settings tab open while recording. To change the folder, click its name in YTDL. |
+| The recording folder is missing or unavailable | Choose a new folder. If a recording is waiting to be saved, keep its muted tab open, reopen YTDL and click **Retry save**. |
 | The file couldn’t be saved | Keep the recording tab open. Check free space and folder permissions, then click **Retry save** to retry. |
 
 ## Permissions and privacy
 
-YTDL uses access to `www.youtube.com` and `m.youtube.com` to read available resolutions and control playback. Chrome storage tracks active recordings and remembers your preferred quality. The folder handle stays in your Chrome profile. The extension saves recordings locally, sends completion and error notifications, and doesn’t read cookies or upload recordings.
+YTDL uses access to `www.youtube.com`, `m.youtube.com`, `rutube.ru`, `www.rutube.ru`, `vkvideo.ru`, `vk.com` and `m.vk.com` to identify videos and control playback. Chrome storage tracks active recordings and remembers your preferred YouTube quality. The folder handle stays in your Chrome profile. The extension saves recordings locally, sends completion and error notifications, and doesn’t read cookies or upload recordings.
 
 Only record videos you have permission to save.
 

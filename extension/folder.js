@@ -16,13 +16,21 @@ export function directory(handle) {
   });
 }
 
-export async function writable(handle) {
-  return handle && await handle.queryPermission({mode: "readwrite"}) === "granted";
+export async function folderStatus(handle) {
+  if (!handle) return "unset";
+  try {
+    if (await handle.queryPermission({mode: "readwrite"}) !== "granted") return "permission";
+    // Permission can outlive the directory. Reading even an empty folder checks its existence.
+    await handle.keys().next();
+    return "ready";
+  } catch (error) {
+    return error.name === "NotAllowedError" ? "permission" : "unavailable";
+  }
 }
 
 export async function saveVideo(job, blob) {
   const folder = await directory();
-  if (!await writable(folder)) throw Error("No write access to the recording folder");
+  if (await folderStatus(folder) !== "ready") throw Error("Recording folder unavailable");
   // eslint-disable-next-line no-control-regex -- Strip control characters from the video title before saving.
   const name = job.title.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").slice(0, 100);
   const base = name + " [" + job.id + "] " + job.quality;

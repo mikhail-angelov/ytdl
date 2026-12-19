@@ -1,4 +1,4 @@
-import {directory, writable} from "./folder.js";
+import {directory, folderStatus} from "./folder.js";
 
 const status = document.querySelector("#status");
 const allow = document.querySelector("#allow");
@@ -6,10 +6,15 @@ const choose = document.querySelector("#choose");
 let folder = await directory();
 
 async function render() {
-  const granted = await writable(folder);
-  allow.hidden = !folder || granted;
-  status.textContent = granted ? `YTDL will save recordings in “${folder.name}”. If access is temporary, keep this tab open while recording. You can switch back to YouTube.` :
-    folder ? `Allow YTDL to save recordings in “${folder.name}”.` : "";
+  const state = await folderStatus(folder);
+  allow.hidden = state !== "permission";
+  if (state === "unavailable") {
+    status.textContent = `Folder “${folder.name}” is missing or unavailable. Choose a new folder.`;
+  } else if (state === "permission") {
+    status.textContent = `Allow YTDL to save recordings in “${folder.name}”.`;
+  } else if (state === "ready") {
+    status.textContent = `YTDL will save recordings in “${folder.name}”. If access is temporary, keep this tab open while recording. You can switch back to your video.`;
+  }
 }
 
 choose.onclick = async () => {
@@ -22,7 +27,12 @@ choose.onclick = async () => {
   }
 };
 allow.onclick = async () => {
-  await folder.requestPermission({mode: "readwrite"});
-  await render();
+  try {
+    await folder.requestPermission({mode: "readwrite"});
+    await render();
+  } catch {
+    status.textContent = "Could not restore access. Choose a new folder.";
+  }
 };
+window.addEventListener("focus", render);
 await render();

@@ -1,3 +1,22 @@
+// Only open canonical video URLs, even when VK shows a video over another page.
+export function videoPage(url) {
+  if (!url) return;
+  const {origin, pathname, searchParams} = new URL(url);
+  if (["https://www.youtube.com", "https://m.youtube.com"].includes(origin)) {
+    const id = pathname === "/watch" ? searchParams.get("v") : pathname.match(/^\/(?:shorts|live)\/([\w-]+)/)?.[1];
+    if (id && /^[\w-]{11}$/.test(id)) return {site: "youtube", id, url: "https://www.youtube.com/watch?v=" + id};
+  }
+  if (["https://rutube.ru", "https://www.rutube.ru"].includes(origin)) {
+    const id = pathname.match(/^\/video\/([a-f0-9]{32})\/?$/i)?.[1];
+    if (id) return {site: "rutube", id, url: "https://rutube.ru/video/" + id + "/"};
+  }
+  if (["https://vkvideo.ru", "https://vk.com", "https://m.vk.com"].includes(origin)) {
+    const path = searchParams.get("z") || pathname.slice(1);
+    const id = path.match(/^video(-?\d+_\d+)(?:\/|$)/)?.[1];
+    if (id) return {site: "vk", id, url: "https://vkvideo.ru/video" + id};
+  }
+}
+
 // These two functions run in YouTube's main world, where the player API lives.
 export function videoInfo() {
   const player = document.querySelector("#movie_player, #shorts-player");
@@ -37,10 +56,53 @@ export async function prepare(id, level) {
   return false;
 }
 
+// RUTUBE and VK Video expose native media elements. VK keeps its main video
+// and a separate ad player in the same shadow root.
+export async function mediaPlayer(site, action, duration) {
+  const findVideo = () => {
+    if (site === "youtube") return document.querySelector("video.html5-main-video");
+    if (site === "rutube") return document.querySelector('[class*="playback-module__videoWrapper"] video, #video-player video');
+    for (const host of document.querySelectorAll(".shadow-root-container")) {
+      const video = host.shadowRoot?.querySelector("video.player-media");
+      if (video?.offsetWidth) return video;
+    }
+    return document.querySelector("video.player-media, .videoplayer_media_provider video");
+  };
+  if (action === "pause") return findVideo()?.pause();
+  if (action === "info") {
+    const video = findVideo();
+    if (!video?.videoHeight || !Number.isFinite(video.duration) || !video.duration) return;
+    const title = document.querySelector("h1")?.innerText || document.title;
+    return {title, duration: video.duration, levels: [["auto", "Auto"]]};
+  }
+
+  // VK may spend over a minute loading its media before exposing a duration.
+  const deadline = Date.now() + 120000;
+  while (Date.now() < deadline) {
+    const video = findVideo();
+    if (video && Math.abs(video.duration - duration) < 1) {
+      if (video.readyState >= 3 && video.videoHeight) {
+        video.pause();
+        video.playbackRate = 1;
+        video.currentTime = 0;
+        while (video.seeking && Date.now() < deadline) await new Promise(r => setTimeout(r, 100));
+        if (video.seeking || !video.isConnected) return false;
+        // Keep the exact element for record() in this document's isolated world.
+        globalThis.ytdlVideo = video;
+        return true;
+      }
+      if (video.paused) video.play().catch(() => {});
+    }
+    await new Promise(r => setTimeout(r, 250));
+  }
+  return false;
+}
+
 // Record in an isolated world. Only the extension can send job updates to its worker.
 export function record() {
   const player = document.querySelector("#movie_player");
-  const video = player.querySelector("video.html5-main-video");
+  const video = globalThis.ytdlVideo || player?.querySelector("video.html5-main-video");
+  if (!video?.isConnected) return false;
   const duration = video.duration;
   const send = data => chrome.runtime.sendMessage(data);
   const mimeType = ["video/mp4;codecs=avc1.640033,mp4a.40.2", "video/webm;codecs=vp9,opus"]
@@ -77,7 +139,7 @@ export function record() {
     await send({blob});
   };
   on("timeupdate", () => {
-    if (player.classList.contains("ad-showing")) return abort("Playback was interrupted");
+    if (player?.classList.contains("ad-showing")) return abort("Playback was interrupted");
     const next = Math.floor(video.currentTime / duration * 100);
     if (percent !== next) {
       percent = next;

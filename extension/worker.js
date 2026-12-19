@@ -1,35 +1,32 @@
-import {prepare, record} from "./player.js";
-import {directory, saveVideo, writable} from "./folder.js";
+import {mediaPlayer, prepare, record, videoPage} from "./player.js";
+import {directory, folderStatus, saveVideo} from "./folder.js";
 
 const jobs = chrome.storage.session;
 const getJob = async id => (await jobs.get(String(id)))[id];
 const save = job => jobs.set({[job.tabId]: job});
 
-function matches(url, id) {
-  if (!url) return false;
-  const parsed = new URL(url);
-  return parsed.origin === "https://www.youtube.com" && parsed.pathname === "/watch" &&
-    parsed.searchParams.get("v") === id;
+function matches(url, job) {
+  return videoPage(url)?.url === job.url;
 }
 
-async function start({source, id, title, level, quality}) {
-  if (!/^[\w-]{11}$/.test(id)) return;
-  if (!await writable(await directory())) return chrome.runtime.openOptionsPage();
+async function start({source, url, title, duration, level, quality}) {
+  const page = videoPage((await chrome.tabs.get(source)).url);
+  if (!page || page.url !== url) return false;
+  if (await folderStatus(await directory()) !== "ready") return chrome.runtime.openOptionsPage();
   await chrome.scripting.executeScript({
-    target: {tabId: source},
-    func: () => document.querySelector("video.html5-main-video")?.pause()
+    target: {tabId: source}, injectImmediately: true, func: mediaPlayer, args: [page.site, "pause"]
   });
   // Chrome can defer playback in a tab that has never been visible.
   const tab = await chrome.tabs.create({url: "about:blank", active: true});
   await chrome.tabs.update(tab.id, {muted: true, autoDiscardable: false});
-  await save({tabId: tab.id, source, id, title, level, quality});
-  await chrome.tabs.update(tab.id, {url: "https://www.youtube.com/watch?v=" + id});
+  await save({tabId: tab.id, source, ...page, title, duration, level, quality});
+  await chrome.tabs.update(tab.id, {url});
 }
 
 async function finish(job, error) {
   await jobs.remove(String(job.tabId));
   const tab = await chrome.tabs.get(job.tabId).catch(() => null);
-  if (matches(tab?.url, job.id)) await chrome.tabs.remove(job.tabId);
+  if (matches(tab?.url, job)) await chrome.tabs.remove(job.tabId);
   await chrome.notifications.create({
     type: "basic", iconUrl: "icon.png",
     title: error || "Video saved · " + job.quality,
@@ -42,12 +39,14 @@ async function begin(job) {
   await save({...job, started: true});
   try {
     const [ready] = await chrome.scripting.executeScript({
-      target: {tabId}, world: "MAIN", func: prepare, args: [id, level]
+      target: {tabId}, injectImmediately: true,
+      ...(job.site === "youtube" ? {world: "MAIN", func: prepare, args: [id, level]} :
+        {func: mediaPlayer, args: [job.site, "prepare", job.duration]})
     });
     if (!await getJob(tabId)) return;
     if (!ready.result) return finish(job, "Could not prepare the video");
     const [started] = await chrome.scripting.executeScript({
-      target: {tabId, documentIds: [ready.documentId]}, func: record
+      target: {tabId, documentIds: [ready.documentId]}, injectImmediately: true, func: record
     });
     if (!started.result) throw Error();
     const tab = await chrome.tabs.get(tabId);
@@ -63,10 +62,10 @@ chrome.tabs.onUpdated.addListener(async (tabId, change, tab) => {
   if (!job) return;
   // Chrome omits the URL for about:blank without the broad "tabs" permission.
   if (!job.started && (!tab.url || tab.url === "about:blank")) return;
-  if (!matches(tab.url, job.id)) {
+  if (!matches(tab.url, job)) {
     await jobs.remove(String(tabId));
     await chrome.tabs.update(tabId, {muted: false, autoDiscardable: true});
-  } else if (change.status === "complete" && !job.started) {
+  } else if (!job.started && (change.status === "complete" || job.site !== "youtube")) {
     await begin(job);
   }
 });
@@ -82,12 +81,12 @@ async function receive(message, sender) {
     }
     if (job && message.action === "cancel") {
       const tab = await chrome.tabs.get(job.tabId);
-      if (matches(tab.url, job.id)) await chrome.tabs.remove(job.tabId);
+      if (matches(tab.url, job)) await chrome.tabs.remove(job.tabId);
     }
     return;
   }
   const job = await getJob(sender.tab.id);
-  if (!job || !matches(sender.url, job.id) || job.saving) return false;
+  if (!job || !matches(sender.url, job) || job.saving) return false;
   if (message.error) return finish(job, message.error);
   if (message.blob instanceof Blob) {
     await save({...job, saving: true, failed: false});
@@ -95,9 +94,11 @@ async function receive(message, sender) {
       await saveVideo(job, message.blob);
     } catch {
       await save({...job, failed: true});
+      const missing = await folderStatus(await directory()) === "unavailable";
       return chrome.notifications.create({
         type: "basic", iconUrl: "icon.png", title: "Could not save the file",
-        message: "Check the recording folder in YTDL, then click Retry save."
+        message: missing ? "Recording folder missing or unavailable. Choose a new folder in YTDL, then click Retry save." :
+          "Check the recording folder in YTDL, then click Retry save."
       });
     }
     return finish(job);
